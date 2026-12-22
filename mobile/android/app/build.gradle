@@ -1,17 +1,31 @@
 plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
+    id 'com.chaquo.python'
 }
-
 android {
     namespace 'uk.garagemobile.app'
     compileSdk 35
-
     defaultConfig {
         applicationId 'uk.garagemobile.app'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '0.1.0'
+        versionCode 2
+        versionName '0.2.0'
+    }
+    sourceSets { main { assets.srcDir("$buildDir/generated/garageRuntime") } }
+}
+chaquopy {
+    defaultConfig {
+        version = "3.11"
+        pip { install "cryptography==44.0.3" }
     }
 }
+tasks.register('copyGarageRuntime', Copy) {
+    into("$buildDir/generated/garageRuntime/runtime")
+    from(rootProject.file("../../engine")) { into "engine" }
+    from(rootProject.file("../../vendor")) { into "vendor" }
+    from(rootProject.file("../../ui")) { into "ui" }
+    exclude '**/__pycache__/**', '**/*.pyc', '**/.DS_Store'
+}
+tasks.named('preBuild').configure { dependsOn tasks.named('copyGarageRuntime') }
