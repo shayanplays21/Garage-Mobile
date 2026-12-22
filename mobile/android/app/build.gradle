@@ -38,4 +38,23 @@ tasks.register('copyGarageRuntime', Copy) {
     from(rootProject.file("../../ui")) { into "ui" }
     exclude '**/__pycache__/**', '**/*.pyc', '**/.DS_Store'
 }
-tasks.named('preBuild').configure { dependsOn tasks.named('copyGarageRuntime') }
+tasks.register('restrictMobileEditor') {
+    dependsOn tasks.named('copyGarageRuntime')
+    doLast {
+        def jsFile = file("$buildDir/generated/garageRuntime/runtime/ui/app.js")
+        def source = jsFile.getText('UTF-8')
+        def replaceArray = { text, name, replacement ->
+            def pattern = java.util.regex.Pattern.compile("(?s)const " + name + " = \\[.*?\\];")
+            def matcher = pattern.matcher(text)
+            if (!matcher.find()) {
+                throw new GradleException("Could not apply mobile-safe UI filter for " + name)
+            }
+            matcher.replaceFirst(java.util.regex.Matcher.quoteReplacement(replacement))
+        }
+        source = replaceArray(source, "SECTIONS", "const SECTIONS = [['overview', 'Overview', 'gauge'], ['garage', 'Garage', 'car']];")
+        source = replaceArray(source, "TASKS", "const TASKS = [['cars', 'Cars and garages', 'Manage vehicles, plates and garages.', 'car', 'garage', '', ['garage']]];")
+        source = replaceArray(source, "MORE_TOOLS", "const MORE_TOOLS = [];")
+        jsFile.setText(source, 'UTF-8')
+    }
+}
+tasks.named('preBuild').configure { dependsOn tasks.named('restrictMobileEditor') }
