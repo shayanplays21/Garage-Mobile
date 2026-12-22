@@ -74,7 +74,7 @@ jobs:
               "MORE_TOOLS": "const MORE_TOOLS = [];",
           }
           for name, replacement in edits.items():
-              pattern = re.compile(r"(?s)const " + name + r" = \\[.*?\\];")
+              pattern = re.compile(r"(?s)const " + name + r" = \[.*?\];")
               s, n = pattern.subn(lambda _: replacement, s, count=1)
               if n != 1:
                   raise SystemExit(f"Could not safely apply mobile section filter: {name}")
