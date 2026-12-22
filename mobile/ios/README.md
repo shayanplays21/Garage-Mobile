@@ -1,14 +1,25 @@
 # Garage Mobile for iOS
 
-This is an independent, unofficial iOS companion project based on Save Garage by NotHGM.
+An independent, unofficial iOS vehicle-share manager based on Save Garage by NotHGM.
 
 **Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)**
 
 Garage Mobile is a modified version and is not the official Save Garage app. NotHGM does not make, check, or support this version. It is distributed under GPL-3.0; retain the repository's `LICENSE` and `NOTICE` files with every distribution.
 
-## Current iOS scope
+## What works
 
-The first native iOS target provides a local vehicle list (names and notes), imports files into the app's Documents directory, and shares copies back out. It does not decode or modify GTA save files. It is a native foundation, not yet a functional GTA VI save editor.
+- Import a Save Garage `.sgvehicle.json` vehicle-share file.
+- Validate the file format, version, size, vehicle count, hashes, and vehicle-row structure before accepting it.
+- View the imported vehicles and their model, plate, preset, part-word count, and part-row count.
+- Add descriptive labels and notes, remove vehicles, and persist the garage locally.
+- Export a compatible `.sgvehicle.json` file and share it with Save Garage.
+- Preserve the imported vehicle part data unchanged when editing labels or notes.
+
+The share-file format is documented upstream in [docs/vehicle-share.md](https://github.com/NotHGM/save-garage/blob/main/docs/vehicle-share.md).
+
+## Important limitation
+
+This iOS app edits **vehicle-share files**, not raw GTA VI console saves. It does not decrypt PS5/Xbox saves, connect to PS5 Data Transfer, or write a modified console save. Those workflows require the upstream engine's platform-specific save pipeline and have not been ported to iOS yet. Do not treat an exported share file as a modified game save.
 
 ## Build
 
