@@ -13,6 +13,8 @@ settings:
     INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
     INFOPLIST_KEY_UIFileSharingEnabled: YES
     INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
+    INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Connects to the Save Garage engine running privately inside this app."
+    INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsLocalNetworking: YES
 targets:
   GarageMobile:
     type: application
