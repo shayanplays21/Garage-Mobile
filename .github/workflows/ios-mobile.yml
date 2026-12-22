@@ -101,6 +101,7 @@ jobs:
           set -euo pipefail
           APP="build/GarageMobile.xcarchive/Products/Applications/GarageMobile.app"
           test -d "$APP"
+          bash scripts/process-python-modules.sh "$APP"
           mkdir -p build/Payload
           cp -R "$APP" build/Payload/
           (cd build && /usr/bin/zip -qry Garage-Mobile-iOS-unsigned.ipa Payload)
