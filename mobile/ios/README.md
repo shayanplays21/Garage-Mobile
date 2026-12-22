@@ -1,13 +1,27 @@
-# iOS native shell plan
+# Garage Mobile for iOS
 
-The iOS app is not implemented yet. The correct port is a WKWebView backed by an embedded Python runtime running the existing engine in-process, not a WebView pointed at a remote website.
+This is an independent, unofficial iOS companion project based on Save Garage by NotHGM.
 
-Required work:
-1. Add an Xcode project and embed a supported iOS Python runtime.
-2. Bundle `engine/`, `vendor/`, `ui/`, and compatible dependencies.
-3. Set app-private `SAVEGARAGE_DATA`, `SAVEGARAGE_NETIFS=1`, `SAVEGARAGE_HTTP=python`, and `SAVEGARAGE_INPROC=1`.
-4. Start the local service on loopback and wait for readiness before loading it in WKWebView.
-5. Implement WKScriptMessageHandler equivalents for downloads and file export.
-6. Test save import/export and console transfer on real hardware.
+**Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)**
 
-A signed IPA requires macOS/Xcode and the developer's signing configuration. This repository currently contains no iOS app target.
+Garage Mobile is a modified version and is not the official Save Garage app. NotHGM does not make, check, or support this version. It is distributed under GPL-3.0; retain the repository's `LICENSE` and `NOTICE` files with every distribution.
+
+## Current iOS scope
+
+The first native iOS target provides a local vehicle list (names and notes), imports files into the app's Documents directory, and shares copies back out. It does not decode or modify GTA save files. It is a native foundation, not yet a functional GTA VI save editor.
+
+## Build
+
+Open this directory on macOS with Xcode 16 or later and install XcodeGen:
+
+```sh
+brew install xcodegen
+cd mobile/ios
+xcodegen generate
+xcodebuild -project GarageMobile.xcodeproj -scheme GarageMobile -sdk iphoneos -configuration Release -archivePath build/GarageMobile.xcarchive CODE_SIGNING_ALLOWED=NO archive
+mkdir -p build/Payload
+cp -R build/GarageMobile.xcarchive/Products/Applications/GarageMobile.app build/Payload/
+(cd build && zip -r GarageMobile-unsigned.ipa Payload)
+```
+
+The CI artifact is an **unsigned development IPA**. It must be signed with an Apple Developer provisioning profile before normal installation on an iPhone or iPad.
