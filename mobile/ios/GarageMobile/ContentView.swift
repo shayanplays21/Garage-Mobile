@@ -73,8 +73,11 @@ struct ContentView: View {
 
                 Section("Your garage · \(vehicles.count)/40") {
                     if vehicles.isEmpty {
-                        ContentUnavailableView("No shared vehicles", systemImage: "car.garage",
-                            description: Text("Import a .sgvehicle.json garage file to view and organize its cars."))
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label("No shared vehicles", systemImage: "car.garage").font(.headline)
+                            Text("Import a .sgvehicle.json garage file to view and organize its cars.")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }.padding(.vertical, 8)
                     } else {
                         ForEach(vehicles.indices, id: \.self) { index in
                             Button {
@@ -304,10 +307,10 @@ private struct VehicleEditor: View {
                 }
                 Section("Your details") {
                     TextField("Vehicle label", text: $label)
-                        .onChange(of: label) { _, value in if value.count > 100 { label = String(value.prefix(100)) } }
+                        .onChange(of: label) { value in if value.count > 100 { label = String(value.prefix(100)) } }
                     TextField("Notes", text: $note, axis: .vertical)
                         .lineLimit(3...6)
-                        .onChange(of: note) { _, value in if value.count > 100 { note = String(value.prefix(100)) } }
+                        .onChange(of: note) { value in if value.count > 100 { note = String(value.prefix(100)) } }
                 }
                 Section {
                     Text("Labels and notes are descriptive metadata. Vehicle part data is preserved unchanged.")
