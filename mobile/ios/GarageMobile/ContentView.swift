@@ -66,7 +66,7 @@ private struct SaveGarageWebView: UIViewRepresentable {
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = true
-        webView.isInspectable = true
+        if #available(iOS 16.4, *) { webView.isInspectable = true }
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.load(URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15))
         context.coordinator.webView = webView
