@@ -2,38 +2,20 @@
 
 Unofficial iOS host for the original Save Garage web interface.
 
-**Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)**
+Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). This modified project retains the upstream GPL-3.0 license and NOTICE.
 
-This is a modified GPL-3.0 project. Keep the complete upstream `LICENSE`, `NOTICE`, and `CREDITS.md`. Garage Mobile is unofficial; NotHGM does not make, check, or support it.
+## iOS engine architecture
 
-## Intended iOS architecture
+The iOS app embeds BeeWare's Python 3.13 iOS framework and bundles the upstream `engine/`, `vendor/`, and `ui/` folders during CI. It starts the engine in-process with upstream's `SAVEGARAGE_INPROC=1` mode; iOS does not allow launching a Python child executable. The original UI is served locally to WKWebView at `127.0.0.1:7283`.
 
-The iOS app hosts the original web UI in `WKWebView`. It connects only to the local Save Garage service at `http://127.0.0.1:7283/`. The service is responsible for the real editor and its API; loading a hosted website in a WebView would not provide the local save engine or console-transfer functions.
-
-## Current implementation status
-
-- The SwiftUI app now hosts the Save Garage web interface in WKWebView and shows connection state.
-- The WebView expects the local engine at `127.0.0.1:7283`.
-- **The Python engine is not yet embedded or launched by this iOS target.** Until that integration is completed, the app displays an engine-not-running message rather than pretending the editor works.
-- PS5 Data Transfer, document import/export, and actual save editing have not been validated on iOS.
-
-## Required next integration
-
-Bundle the upstream `engine/`, `vendor/`, and `ui/` trees plus a compatible iOS Python 3.13 runtime and dependencies. Start `engine.main` in-process with the mobile settings described in `tests/test_mobile_engine.py`, use the app's Documents directory for `SAVEGARAGE_DATA`, and wait for the local HTTP service to become ready before navigating the WebView. Then implement the iOS document/download bridge and test the console networking workflows on a physical device.
+The mobile navigation is restricted to the overview and vehicle-management areas.
 
 ## Build
 
-On macOS with Xcode and XcodeGen:
+GitHub Actions downloads the pinned BeeWare Python 3.13 iOS support package, prepares the upstream runtime, builds the Xcode project, and uploads an unsigned IPA artifact. The IPA must be signed with a valid Apple development/distribution identity before installation.
 
-```sh
-brew install xcodegen
-cd mobile/ios
-xcodegen generate
-xcodebuild -project GarageMobile.xcodeproj -scheme GarageMobile -sdk iphoneos -configuration Release -archivePath build/GarageMobile.xcarchive CODE_SIGNING_ALLOWED=NO archive
-mkdir -p build/Payload
-cp -R build/GarageMobile.xcarchive/Products/Applications/GarageMobile.app build/Payload/
-(cd build && zip -r Garage-Mobile-iOS-unsigned.ipa Payload)
-```
+Pairing, importing/exporting saves, and console transfers still require physical-device validation.
 
-An unsigned IPA requires signing and provisioning before normal installation.
+## Upstream notices
 
+Keep the full upstream `LICENSE`, `NOTICE`, and `CREDITS.md` when redistributing the project.
