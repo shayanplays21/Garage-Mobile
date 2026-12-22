@@ -52,7 +52,7 @@ enum PythonEngine {
             import app
             app.main()
             """
-            let result = PyRun_SimpleString(source)
+            let result = source.withCString { PyRun_SimpleString($0) }
             if result != 0 {
                 NSLog("Save Garage: Python engine stopped with code %d", result)
             }
