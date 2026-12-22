@@ -21,8 +21,19 @@ targets:
     platform: iOS
     sources:
       - path: GarageMobile
+    resources:
+      - path: runtime/app
+      - path: runtime/python
+    dependencies:
+      - framework: runtime/Python.xcframework
+        embed: true
+        codeSign: true
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+        FRAMEWORK_SEARCH_PATHS: "$(PROJECT_DIR)/runtime/Python.xcframework"
+        HEADER_SEARCH_PATHS: "$(BUILT_PRODUCTS_DIR)/Python.framework/Headers"
+        OTHER_LDFLAGS: "$(inherited) -framework Python"
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
