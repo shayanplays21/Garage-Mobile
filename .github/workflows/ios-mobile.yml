@@ -33,6 +33,12 @@ jobs:
           ref: main
           path: upstream
 
+      - name: Verify upstream mobile engine behavior
+        working-directory: upstream
+        run: |
+          python3 -m pip install -r requirements.txt
+          python3 -m unittest tests.test_mobile_engine
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
@@ -82,6 +88,7 @@ jobs:
           PY
           cp "$GITHUB_WORKSPACE/upstream/LICENSE" "$RUNTIME/app/LICENSE"
           cp "$GITHUB_WORKSPACE/upstream/NOTICE" "$RUNTIME/app/NOTICE"
+          cp "$GITHUB_WORKSPACE/upstream/CREDITS.md" "$RUNTIME/app/CREDITS.md"
 
       - name: Generate Xcode project
         working-directory: mobile/ios
