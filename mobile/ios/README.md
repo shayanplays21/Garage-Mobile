@@ -8,7 +8,7 @@ Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). This mod
 
 The iOS app embeds BeeWare's Python 3.13 iOS framework and bundles the upstream `engine/`, `vendor/`, and `ui/` folders during CI. It starts the engine in-process with upstream's `SAVEGARAGE_INPROC=1` mode; iOS does not allow launching a Python child executable. The original UI is served locally to WKWebView at `127.0.0.1:7283`.
 
-The mobile navigation is restricted to the overview and vehicle-management areas.
+The iOS interface keeps the original Save Garage sections and tools available, with the Guns and ammo editor excluded.
 
 ## Build
 
