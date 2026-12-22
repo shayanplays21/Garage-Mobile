@@ -77,12 +77,12 @@ jobs:
           s = p.read_text(encoding="utf-8")
 
           def remove_entry(source, name, entry):
-              pattern = re.compile(r"(?s)(const " + re.escape(name) + r" = \\[)(.*?)(\\];)")
+              pattern = re.compile(r"(?s)(const " + re.escape(name) + r" = \[)(.*?)(\];)")
               match = pattern.search(source)
               if not match:
                   raise SystemExit(f"Could not find {name} array")
               body, count = re.subn(
-                  r"(?m)^\\s*\\['" + re.escape(entry) + r"',.*(?:\\n|$)", "", match.group(2), count=1
+                  r"(?m)^\s*\['" + re.escape(entry) + r"',.*(?:\n|$)", "", match.group(2), count=1
               )
               if count != 1:
                   raise SystemExit(f"Could not safely remove {entry} from {name}")
