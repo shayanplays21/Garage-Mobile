@@ -1,4 +1,4 @@
-name: iOS Mobile Shell
+name: iOS Save Garage
 
 on:
   push:
@@ -23,30 +23,88 @@ jobs:
   build-ios:
     runs-on: macos-15
     steps:
-      - name: Checkout
+      - name: Checkout mobile fork
         uses: actions/checkout@v4
-      - name: Show runner Xcode
-        run: xcodebuild -version
+
+      - name: Checkout upstream Save Garage engine
+        uses: actions/checkout@v4
+        with:
+          repository: NotHGM/save-garage
+          ref: main
+          path: upstream
+
       - name: Install XcodeGen
         run: brew install xcodegen
+
+      - name: Prepare embedded Python and upstream app
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE/mobile/ios"
+          RUNTIME="$ROOT/runtime"
+          mkdir -p "$RUNTIME"
+          curl -fL --retry 3 \
+            https://github.com/beeware/Python-Apple-support/releases/download/3.13-b19/Python-3.13-iOS-support.b19.tar.gz \
+            -o "$RUNNER_TEMP/python-ios.tar.gz"
+          tar -xzf "$RUNNER_TEMP/python-ios.tar.gz" -C "$RUNTIME"
+          test -d "$RUNTIME/Python.xcframework"
+          mkdir -p "$RUNTIME/app"
+          cp -R "$GITHUB_WORKSPACE/upstream/engine" "$RUNTIME/app/engine"
+          cp -R "$GITHUB_WORKSPACE/upstream/vendor" "$RUNTIME/app/vendor"
+          cp -R "$GITHUB_WORKSPACE/upstream/ui" "$RUNTIME/app/ui"
+          mkdir -p "$RUNTIME/app/site-packages" "$RUNTIME/python/lib"
+          rsync -a "$RUNTIME/Python.xcframework/ios-arm64/lib/" "$RUNTIME/python/lib/"
+          python3 -m pip download --no-deps --only-binary=:all: \
+            --index-url https://pypi.flet.dev/simple \
+            --platform ios_13_0_arm64_iphoneos --python-version 313 \
+            --implementation cp --abi cp313 \
+            'cryptography==43.0.1' -d "$RUNNER_TEMP"
+          WHEEL="$(find "$RUNNER_TEMP" -maxdepth 1 -name 'cryptography-*.whl' -print -quit)"
+          test -n "$WHEEL"
+          python3 -m zipfile -e "$WHEEL" "$RUNTIME/app/site-packages"
+          # Restrict the mobile navigation to the overview and vehicle-management sections.
+          APPJS="$RUNTIME/app/ui/app.js"
+          python3 - "$APPJS" <<'PY'
+          import pathlib, re, sys
+          p = pathlib.Path(sys.argv[1])
+          s = p.read_text(encoding="utf-8")
+          edits = {
+              "SECTIONS": "const SECTIONS = [['overview', 'Overview', 'gauge'], ['garage', 'Garage', 'car']];",
+              "TASKS": "const TASKS = [['cars', 'Cars and garages', 'Manage vehicles, plates and garages.', 'car', 'garage', '', ['garage']]];",
+              "MORE_TOOLS": "const MORE_TOOLS = [];",
+          }
+          for name, replacement in edits.items():
+              pattern = re.compile(r"(?s)const " + name + r" = \\[.*?\\];")
+              s, n = pattern.subn(lambda _: replacement, s, count=1)
+              if n != 1:
+                  raise SystemExit(f"Could not safely apply mobile section filter: {name}")
+          p.write_text(s, encoding="utf-8")
+          PY
+          cp "$GITHUB_WORKSPACE/upstream/LICENSE" "$RUNTIME/app/LICENSE"
+          cp "$GITHUB_WORKSPACE/upstream/NOTICE" "$RUNTIME/app/NOTICE"
+
       - name: Generate Xcode project
         working-directory: mobile/ios
         run: xcodegen generate
+
       - name: Build unsigned iOS archive
         working-directory: mobile/ios
         run: |
           xcodebuild -project GarageMobile.xcodeproj \
-            -scheme GarageMobile \
-            -sdk iphoneos \
-            -configuration Release \
+            -scheme GarageMobile -sdk iphoneos -configuration Release \
             -archivePath build/GarageMobile.xcarchive \
             CODE_SIGNING_ALLOWED=NO archive
+
       - name: Package unsigned IPA
         working-directory: mobile/ios
         run: |
+          set -euo pipefail
+          APP="build/GarageMobile.xcarchive/Products/Applications/GarageMobile.app"
+          test -d "$APP"
           mkdir -p build/Payload
-          cp -R build/GarageMobile.xcarchive/Products/Applications/GarageMobile.app build/Payload/
+          cp -R "$APP" build/Payload/
           (cd build && /usr/bin/zip -qry Garage-Mobile-iOS-unsigned.ipa Payload)
+
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
         with:
