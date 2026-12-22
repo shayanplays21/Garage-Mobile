@@ -1,0 +1,60 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'com.chaquo.python'
+}
+android {
+    namespace 'uk.garagemobile.app'
+    compileSdk 35
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+    defaultConfig {
+        applicationId 'uk.garagemobile.app'
+        minSdk 26
+        targetSdk 35
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+        versionCode 2
+        versionName '0.2.0'
+    }
+    sourceSets { main { assets.srcDir("$buildDir/generated/garageRuntime") } }
+}
+chaquopy {
+    defaultConfig {
+        version = "3.13"
+        pip { install "cryptography==42.0.8" }
+    }
+}
+tasks.register('copyGarageRuntime', Copy) {
+    into("$buildDir/generated/garageRuntime/runtime")
+    from(rootProject.file("../../engine")) { into "engine" }
+    from(rootProject.file("../../vendor")) { into "vendor" }
+    from(rootProject.file("../../ui")) { into "ui" }
+    exclude '**/__pycache__/**', '**/*.pyc', '**/.DS_Store'
+}
+tasks.register('restrictMobileEditor') {
+    dependsOn tasks.named('copyGarageRuntime')
+    doLast {
+        def jsFile = file("$buildDir/generated/garageRuntime/runtime/ui/app.js")
+        def source = jsFile.getText('UTF-8')
+        def replaceArray = { text, name, replacement ->
+            def pattern = java.util.regex.Pattern.compile("(?s)const " + name + " = \\[.*?\\];")
+            def matcher = pattern.matcher(text)
+            if (!matcher.find()) {
+                throw new GradleException("Could not apply mobile-safe UI filter for " + name)
+            }
+            matcher.replaceFirst(java.util.regex.Matcher.quoteReplacement(replacement))
+        }
+        source = replaceArray(source, "SECTIONS", "const SECTIONS = [['overview', 'Overview', 'gauge'], ['garage', 'Garage', 'car']];")
+        source = replaceArray(source, "TASKS", "const TASKS = [['cars', 'Cars and garages', 'Manage vehicles, plates and garages.', 'car', 'garage', '', ['garage']]];")
+        source = replaceArray(source, "MORE_TOOLS", "const MORE_TOOLS = [];")
+        jsFile.setText(source, 'UTF-8')
+    }
+}
+tasks.named('preBuild').configure { dependsOn tasks.named('restrictMobileEditor') }

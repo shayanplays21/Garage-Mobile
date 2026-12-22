@@ -1,0 +1,131 @@
+name: iOS Save Garage
+
+on:
+  push:
+    branches: [main, mobile-foundation]
+    paths:
+      - 'mobile/ios/**'
+      - '.github/workflows/ios-mobile.yml'
+      - 'LICENSE'
+      - 'NOTICE'
+  pull_request:
+    paths:
+      - 'mobile/ios/**'
+      - '.github/workflows/ios-mobile.yml'
+      - 'LICENSE'
+      - 'NOTICE'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    steps:
+      - name: Checkout mobile fork
+        uses: actions/checkout@v4
+
+      - name: Checkout upstream Save Garage engine
+        uses: actions/checkout@v4
+        with:
+          repository: NotHGM/save-garage
+          ref: main
+          path: upstream
+
+      - name: Verify upstream mobile engine behavior
+        working-directory: upstream
+        run: |
+          python3 -m pip install -r requirements.txt
+          python3 -m unittest tests.test_mobile_engine
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Prepare embedded Python and upstream app
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE/mobile/ios"
+          RUNTIME="$ROOT/runtime"
+          mkdir -p "$RUNTIME"
+          curl -fL --retry 3 \
+            https://github.com/beeware/Python-Apple-support/releases/download/3.13-b19/Python-3.13-iOS-support.b19.tar.gz \
+            -o "$RUNNER_TEMP/python-ios.tar.gz"
+          tar -xzf "$RUNNER_TEMP/python-ios.tar.gz" -C "$RUNTIME"
+          test -d "$RUNTIME/Python.xcframework"
+          mkdir -p "$RUNTIME/app"
+          cp -R "$GITHUB_WORKSPACE/upstream/engine" "$RUNTIME/app/engine"
+          cp -R "$GITHUB_WORKSPACE/upstream/vendor" "$RUNTIME/app/vendor"
+          cp -R "$GITHUB_WORKSPACE/upstream/ui" "$RUNTIME/app/ui"
+          mkdir -p "$RUNTIME/app/site-packages" "$RUNTIME/python/lib"
+          rsync -a "$RUNTIME/Python.xcframework/ios-arm64/lib/" "$RUNTIME/python/lib/"
+          python3 -m pip download --no-deps --only-binary=:all: \
+            --index-url https://pypi.flet.dev/simple \
+            --platform ios_13_0_arm64_iphoneos --python-version 313 \
+            --implementation cp --abi cp313 \
+            'cryptography==43.0.1' -d "$RUNNER_TEMP"
+          WHEEL="$(find "$RUNNER_TEMP" -maxdepth 1 -name 'cryptography-*.whl' -print -quit)"
+          test -n "$WHEEL"
+          python3 -m zipfile -e "$WHEEL" "$RUNTIME/app/site-packages"
+          # Keep the complete Save Garage interface on iOS, except the Guns and ammo
+          # editor. All other original sections and tools remain available.
+          APPJS="$RUNTIME/app/ui/app.js"
+          python3 - "$APPJS" <<'PY'
+          import pathlib, re, sys
+          p = pathlib.Path(sys.argv[1])
+          s = p.read_text(encoding="utf-8")
+
+          def remove_entry(source, name, entry):
+              pattern = re.compile(r"(?s)(const " + re.escape(name) + r" = \[)(.*?)(\];)")
+              match = pattern.search(source)
+              if not match:
+                  raise SystemExit(f"Could not find {name} array")
+              body, count = re.subn(
+                  r"(?m)^\s*\['" + re.escape(entry) + r"',.*(?:\n|$)", "", match.group(2), count=1
+              )
+              if count != 1:
+                  raise SystemExit(f"Could not safely remove {entry} from {name}")
+              return source[:match.start(2)] + body + source[match.end(2):]
+
+          s = remove_entry(s, "SECTIONS", "ammo")
+          s = remove_entry(s, "TASKS", "guns")
+          p.write_text(s, encoding="utf-8")
+          PY
+          # Fail early if the pinned Python support bundle changes its expected layout.
+          test -d "$RUNTIME/Python.xcframework/ios-arm64/Python.framework"
+          test -d "$RUNTIME/Python.xcframework/ios-arm64/lib/python3.13/lib-dynload"
+          test -d "$RUNTIME/Python.xcframework/ios-arm64/lib/python3.13"
+          cp "$GITHUB_WORKSPACE/upstream/LICENSE" "$RUNTIME/app/LICENSE"
+          cp "$GITHUB_WORKSPACE/upstream/NOTICE" "$RUNTIME/app/NOTICE"
+          cp "$GITHUB_WORKSPACE/upstream/CREDITS.md" "$RUNTIME/app/CREDITS.md"
+
+      - name: Generate Xcode project
+        working-directory: mobile/ios
+        run: xcodegen generate
+
+      - name: Build unsigned iOS archive
+        working-directory: mobile/ios
+        run: |
+          xcodebuild -project GarageMobile.xcodeproj \
+            -scheme GarageMobile -sdk iphoneos -configuration Release \
+            -archivePath build/GarageMobile.xcarchive \
+            CODE_SIGNING_ALLOWED=NO archive
+
+      - name: Package unsigned IPA
+        working-directory: mobile/ios
+        run: |
+          set -euo pipefail
+          APP="build/GarageMobile.xcarchive/Products/Applications/GarageMobile.app"
+          test -d "$APP"
+          bash scripts/process-python-modules.sh "$APP"
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          (cd build && /usr/bin/zip -qry Garage-Mobile-iOS-unsigned.ipa Payload)
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Garage-Mobile-iOS-unsigned
+          path: mobile/ios/build/Garage-Mobile-iOS-unsigned.ipa
+          if-no-files-found: error

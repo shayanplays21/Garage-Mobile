@@ -1,0 +1,39 @@
+name: GarageMobile
+options:
+  bundleIdPrefix: uk.garagemobile
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: 5.0
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGN_STYLE: Manual
+    PRODUCT_BUNDLE_IDENTIFIER: uk.garagemobile.ios
+    INFOPLIST_KEY_CFBundleDisplayName: Garage Mobile
+    INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+    INFOPLIST_KEY_UIFileSharingEnabled: YES
+    INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
+    INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Connects to the Save Garage engine running privately inside this app."
+    INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsLocalNetworking: YES
+targets:
+  GarageMobile:
+    type: application
+    platform: iOS
+    sources:
+      - path: GarageMobile
+    resources:
+      - path: runtime/app
+      - path: runtime/python
+    dependencies:
+      - framework: runtime/Python.xcframework
+        embed: true
+        codeSign: true
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+        FRAMEWORK_SEARCH_PATHS: "$(PROJECT_DIR)/runtime/Python.xcframework"
+        HEADER_SEARCH_PATHS: "$(BUILT_PRODUCTS_DIR)/Python.framework/Headers"
+        OTHER_LDFLAGS: "$(inherited) -framework Python"
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
