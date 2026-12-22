@@ -53,9 +53,14 @@ struct ContentView: View {
 
                 Section("My garage") {
                     if vehicles.isEmpty {
-                        ContentUnavailableView("No vehicles yet",
-                            systemImage: "car",
-                            description: Text("Add vehicle names and notes to organize your garage."))
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label("No vehicles yet", systemImage: "car")
+                                .font(.headline)
+                            Text("Add vehicle names and notes to organize your garage.")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.vertical, 8)
                     } else {
                         ForEach(vehicles) { vehicle in
                             VStack(alignment: .leading, spacing: 4) {
